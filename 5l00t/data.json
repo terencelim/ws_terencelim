@@ -10,6 +10,11 @@
     "description": "Chinese Zodiac"
   },
   {
+    "title": "Zodiac Calculator", 
+    "url": "zodiac-calculator.html",
+    "description": "Zodiac Calculator"
+  },
+  {
     "title": "World Clock and Timer", 
     "url": "worldclock_and_timer.min.html",
     "description": "World Clock and Timer"
