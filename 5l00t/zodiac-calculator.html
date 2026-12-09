@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chinese Zodiac Age Compatibility Calculator</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui, sans-serif;
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      color: #222;
+    }
+    label { display: block; margin: 1rem 0 0.3rem; }
+    input, select, button {
+      font: inherit;
+      padding: 0.5rem;
+      max-width: 100%;
+    }
+    button { margin-top: 1rem; cursor: pointer; }
+    table { border-collapse: collapse; width: auto; margin-top: 1rem; }
+    th, td { border: 1px solid #ccc; padding: 0.55rem; text-align: left; }
+    th { background: #f3f3f3; }
+    .note { color: #555; font-size: 0.95rem; }
+    #results { margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Chinese Zodiac Age Compatibility Calculator</h1>
+  <p>Choose your zodiac animal, enter your age or date of birth, and set a minimum age gap.</p>
+
+  <label for="sign">Your Chinese zodiac animal</label>
+  <select id="sign"></select>
+
+  <label for="inputMode">Enter your</label>
+  <select id="inputMode">
+    <option value="age">Age</option>
+    <option value="dob">Date of birth</option>
+  </select>
+
+  <div id="ageField">
+    <label for="age">Your age</label>
+    <input id="age" type="number" min="0" max="120" value="45">
+  </div>
+
+  <div id="dobField" hidden>
+    <label for="dob">Your date of birth</label>
+    <input id="dob" type="date">
+  </div>
+
+  <label for="gap">Minimum age difference (years)</label>
+  <input id="gap" type="number" min="0" max="120" value="8">
+
+  <button id="calculate">Show compatible ages</button>
+  <div id="results" aria-live="polite"></div>
+
+  <p class="note">
+    Ages and birth years are estimates based on Gregorian calendar years.
+    Chinese zodiac years begin at Lunar New Year, so an exact sign may differ
+    for births in January or February. Compatibility traditions also vary.
+  </p>
+
+  <script>
+    const animals = [
+      "Rat", "Ox", "Tiger", "Rabbit", "Dragon", "Snake",
+      "Horse", "Goat", "Monkey", "Rooster", "Dog", "Pig"
+    ];
+
+    // Common traditional best-match pairings.
+    const compatible = {
+      Rat:     ["Dragon", "Monkey", "Ox"],
+      Ox:      ["Snake", "Rooster", "Rat"],
+      Tiger:   ["Horse", "Dog", "Pig"],
+      Rabbit:  ["Goat", "Pig", "Dog"],
+      Dragon:  ["Rat", "Monkey", "Rooster"],
+      Snake:   ["Ox", "Rooster", "Monkey"],
+      Horse:   ["Tiger", "Dog", "Goat"],
+      Goat:    ["Rabbit", "Pig", "Horse"],
+      Monkey:  ["Rat", "Dragon", "Snake"],
+      Rooster: ["Ox", "Snake", "Dragon"],
+      Dog:     ["Tiger", "Horse", "Rabbit"],
+      Pig:     ["Rabbit", "Goat", "Tiger"]
+    };
+
+    // 2020 was a Rat year; zodiac years repeat every 12 years.
+    const anchorYear = 2020;
+    const anchorIndex = 0;
+    const currentYear = new Date().getFullYear();
+
+    const signSelect = document.getElementById("sign");
+    animals.forEach(animal => {
+      const option = document.createElement("option");
+      option.value = animal;
+      option.textContent = animal;
+      signSelect.appendChild(option);
+    });
+
+    const modeSelect = document.getElementById("inputMode");
+    const ageField = document.getElementById("ageField");
+    const dobField = document.getElementById("dobField");
+
+    modeSelect.addEventListener("change", () => {
+      const useDob = modeSelect.value === "dob";
+      ageField.hidden = useDob;
+      dobField.hidden = !useDob;
+    });
+
+    function ageFromDob(dateString) {
+      const dob = new Date(dateString + "T00:00:00");
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const birthdayHasPassed =
+        today.getMonth() > dob.getMonth() ||
+        (today.getMonth() === dob.getMonth() &&
+         today.getDate() >= dob.getDate());
+
+      if (!birthdayHasPassed) age--;
+      return age;
+    }
+
+    function getApproxAge() {
+      if (modeSelect.value === "age") {
+        const age = Number(document.getElementById("age").value);
+        return Number.isFinite(age) && age >= 0 ? age : null;
+      }
+
+      const dob = document.getElementById("dob").value;
+      if (!dob) return null;
+
+      const age = ageFromDob(dob);
+      return age >= 0 ? age : null;
+    }
+
+    function yearsForAnimal(animal, startYear, endYear) {
+      const animalIndex = animals.indexOf(animal);
+      const years = [];
+
+      for (let year = startYear; year <= endYear; year++) {
+        const index = ((year - anchorYear + anchorIndex) % 12 + 12) % 12;
+        if (index === animalIndex) years.push(year);
+      }
+      return years;
+    }
+
+    document.getElementById("calculate").addEventListener("click", () => {
+      const personAge = getApproxAge();
+      const minGap = Number(document.getElementById("gap").value);
+      const results = document.getElementById("results");
+
+      if (personAge === null || !Number.isFinite(minGap) || minGap < 0) {
+        results.textContent = "Enter a valid age or date of birth and minimum age gap.";
+        return;
+      }
+
+      const birthYearApprox = currentYear - personAge;
+      const earliestYear = Math.max(1900, currentYear - 120);
+      const selectedSign = signSelect.value;
+      const matches = compatible[selectedSign];
+
+      let html = `<h2>Compatible partner age cohorts for ${selectedSign}</h2>`;
+      html += `<p>Using your approximate age of ${personAge} and a minimum gap of ${minGap} years.</p>`;
+      html += `<table><thead><tr><th>Partner sign</th><th>Approx. ages</th><th>Approx. birth years</th></tr></thead><tbody>`;
+
+      for (const animal of matches) {
+        const years = yearsForAnimal(animal, earliestYear, currentYear);
+
+        const eligible = years.filter(year => {
+          const candidateAge = currentYear - year;
+          return Math.abs(candidateAge - personAge) >= minGap;
+        });
+
+        if (eligible.length === 0) {
+          html += `<tr><td>${animal}</td><td colspan="2">No matching cohorts in the 1900–${currentYear} range</td></tr>`;
+          continue;
+        }
+
+
+        //   <td>${ages.join(", ")}</td>
+        //   <td>${eligible.join(", ")}</td>
+        const ages = eligible.map(year => currentYear - year);
+        html += `<tr>
+          <td>${animal}</td>
+          <td>${ages.join("<br/>")}</td>
+          <td>${eligible.join("<br/>")}</td>
+        </tr>`;
+      }
+
+      html += "</tbody></table>";
+      html += `<p class="note">Ages are approximate because the zodiac year does not start on January 1. Each listed age is a possible cohort, not a recommended partner age.</p>`;
+      results.innerHTML = html;
+    });
+  </script>
+</body>
+</html>
