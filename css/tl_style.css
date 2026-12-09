@@ -112,10 +112,26 @@ h3 {
   opacity: 0.35;
 }
 
+.label {
+  color: #000000;
+  text-shadow: 2px 2px 2px rgb(255 255 255 / 0.5);
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .label {
+    background-color: #000000;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 2px 2px 2px rgb(255 255 255 / 0.5);
+  }
+}
+
 p.imprint-emboss,
 p.raised-emboss,
 h1.raised-emboss,
 h1.imprint-emboss,
+h1.label,
 h3.title {
   font-family: 'copperplate', Helvetica, Arial, sans-serif;
   font-size: 4.4em;
