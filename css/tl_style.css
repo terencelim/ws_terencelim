@@ -180,7 +180,8 @@ p.content-consult {
 font.hcodes {
   /* font-size: 1.35em; */
   /* color: rgba(244, 67, 54, 0.28) !important; */
-  color: rgba(170, 170, 170, 0.48) !important;
+  /* color: rgba(170, 170, 170, 0.48) !important; */
+  color: rgb(74, 4, 4, 0.168) !important;
 }
 
 #container {
